@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1018">
+  <meta name="description" content="Drive a stunt car through a fictional volcanic course.">
+  <title>Lava Launch | Afterburn Arcade</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>LAVA <span>LAUNCH.</span></h1>
+      </div>
+      <div class="top-actions">
+        <button class="quiet-button" id="levels-button" type="button" aria-haspopup="dialog" aria-controls="level-board">Levels</button>
+        <button class="quiet-button" id="sound" type="button" aria-pressed="true"><span class="sound-dot" aria-hidden="true"></span><span id="sound-label">Sound on</span></button>
+        <button class="quiet-button" id="restart" type="button" aria-label="Restart this level" title="Restart this level" disabled><span aria-hidden="true">↻</span><span>Restart</span></button>
+        <button class="quiet-button" id="respawn" type="button" aria-label="Respawn" title="Respawn (R)" disabled><span aria-hidden="true">◇</span><span>Respawn</span></button>
+        <button class="quiet-button" id="camera" type="button" aria-label="Inspect car" aria-pressed="false" title="Inspect car (C)"><span aria-hidden="true">◎</span><span id="camera-label">Inspect car</span></button>
+        <button class="quiet-button" id="shop" type="button" aria-haspopup="dialog" aria-controls="shop-dialog"><span>Shop</span><span id="shop-points">0 pts</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="game-layout">
+    <section class="stage" id="stage" aria-label="Lava Launch game">
+      <canvas id="game" aria-label="3D lava stunt course. Move the mouse to steer, or drag to look around."></canvas>
+      <div class="stage-hud">
+        <div class="hud-left">
+          <div class="hud-area"><span class="hud-dot" aria-hidden="true"></span><span id="level-badge">L1</span><span id="zone-name">Practice road</span></div>
+          <div class="hud-inventory" id="inventory" hidden>
+            <span class="coin-indicator"><span class="coin-icon" aria-hidden="true"></span><span class="sr-only">Coins</span><strong id="coin-count">0</strong></span>
+            <span class="strength-indicator">Strength <strong id="strength-count">0 / 5</strong><span id="strength-meter" aria-hidden="true"></span></span>
+          </div>
+          <div id="boost-status" class="boost-status" aria-label="Boost time remaining" hidden></div>
+        </div>
+        <div class="hud-right">
+          <button class="quiet-button" id="sky-view" type="button" title="Look up (U)" aria-pressed="false" hidden>Look up</button>
+          <div class="hud-time" id="timer" aria-label="Elapsed time">00:00.0</div>
+          <button class="pause-button" id="pause" type="button" aria-label="Pause" title="Pause (P)" disabled><span aria-hidden="true" id="pause-icon">Ⅱ</span></button>
+        </div>
+      </div>
+      <div class="checkpoint-toast" id="checkpoint-toast" role="status" hidden></div>
+      <small class="sky-credit" id="sky-credit" hidden>Earth texture by Solar System Scope · CC BY 4.0</small>
+      <div class="camera-help" id="camera-help" hidden><strong>CAR INSPECTION</strong><span>Move the mouse or drag to orbit. Scroll to zoom.</span></div>
+      <aside class="route-map" id="route-map" aria-label="Live course map">
+        <button type="button" class="map-toggle" id="route-map-toggle" aria-expanded="false" aria-controls="map-legend" title="Route map (M)"><span id="route-map-label">Route map</span><span aria-hidden="true">⤢</span></button>
+        <canvas id="map-canvas" aria-label="Route with live car position, checkpoints, boost pickups, and finish line"></canvas>
+        <div class="map-legend" id="map-legend" hidden><span class="map-you">You</span><span class="map-boost">Boost</span><span class="map-pad">Checkpoint</span><span class="map-hazard">Moving hazard</span><span class="map-finish">Finish</span></div>
+      </aside>
+      <div class="overlay" id="overlay">
+        <div class="overlay-content">
+          <div class="overlay-kicker" id="overlay-kicker">LEVEL 1</div>
+          <h2 id="overlay-title">First Drive</h2>
+          <p class="hero-briefing" id="hero-briefing" hidden></p>
+          <p id="overlay-caption">Hold ↑ or W to accelerate, and release it to coast. Steer through three bends.</p>
+          <p id="render-error" role="status" hidden>WebGL is unavailable in this browser.</p>
+          <div class="overlay-actions">
+            <button class="launch-button" id="primary" type="button" data-iu-start>Start run <span aria-hidden="true">→</span></button>
+            <button class="quiet-button" id="choose-level" type="button" aria-haspopup="dialog" aria-controls="level-board">Choose level</button>
+            <button class="quiet-button" id="new-game" type="button" hidden>New game</button>
+          </div>
+          <div class="music-options">
+            <label for="music-choice">Soundtrack</label>
+            <select id="music-choice">
+              <option value="level-music">Afterburn</option>
+              <option value="solar-music">Solar Run</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dock">
+      <div class="track" aria-label="Course progress">
+        <div class="track-heading"><span>COURSE PROGRESS</span><span id="best-time">Best time —</span><strong id="distance">0 / 664 m</strong></div>
+        <div class="stations" id="stations">
+          <div class="stations-rail"><div id="track-fill"></div></div>
+          <ol id="stations-list"></ol>
+        </div>
+      </div>
+
+      <aside class="instrument-panel" aria-label="Car and game controls">
+        <section class="instrument-section speed-section" aria-label="Speed and speed limit">
+          <div class="instrument-heading"><span class="mini-icon" aria-hidden="true">◴</span><h2>Speedometer</h2></div>
+          <div class="speed-reading"><span id="speed">000</span><span class="speed-unit">KM/H</span></div>
+          <div class="speed-meter" id="speed-meter" aria-hidden="true"></div>
+          <div class="speed-limit-label"><label for="speed-limit">SPEED LIMIT</label><span id="speed-limit-output">200 km/h</span></div>
+          <input id="speed-limit" type="range" min="35" max="100" value="100" aria-valuetext="200 kilometers per hour">
+        </section>
+
+        <section class="instrument-section control-section" aria-label="Drive controls">
+          <div class="instrument-heading"><span class="mini-icon" aria-hidden="true">✛</span><h2>Controls</h2><button type="button" class="mouse-toggle" id="mouse-steering" aria-label="Mouse steering" aria-pressed="true" title="Move the mouse left or right to turn. Drag to look around."><span id="mouse-label">Mouse on</span></button></div>
+          <div class="control-grid">
+            <button type="button" data-control="left"><kbd>←</kbd><span>Left</span></button>
+            <button type="button" data-control="brake"><kbd>↓</kbd><span>Brake</span></button>
+            <button type="button" data-control="gas"><kbd>↑</kbd><span>Accelerate</span></button>
+            <button type="button" data-control="jump" hidden><kbd>SPACE</kbd><span>Jump</span></button>
+            <button type="button" data-control="right"><kbd>→</kbd><span>Right</span></button>
+          </div>
+          <div class="virtual-gamepad" role="group" aria-label="On-screen gamepad">
+            <div class="pad-direction">
+              <button type="button" data-control="gas" aria-label="Gamepad accelerate" title="Accelerate">▲</button>
+              <button type="button" data-control="left" aria-label="Gamepad steer left" title="Steer left">◀</button>
+              <button type="button" data-control="brake" aria-label="Gamepad brake" title="Brake">▼</button>
+              <button type="button" data-control="right" aria-label="Gamepad steer right" title="Steer right">▶</button>
+            </div>
+            <div class="pad-mode">
+              <span class="pad-status" id="pad-status">GAMEPAD</span>
+            </div>
+            <button type="button" class="pad-jump" data-control="jump" aria-label="Gamepad jump" title="Jump" hidden><span>A</span> Jump</button>
+          </div>
+        </section>
+
+        <section class="instrument-section car-section" aria-label="Your car">
+          <div class="car-details">
+            <h2>Your car</h2>
+          </div>
+          <img src="assets/u9-xtreme.png" width="1050" height="350" alt="Illustration of a red stunt car">
+        </section>
+      </aside>
+    </div>
+  </main>
+  <img id="earth-texture" hidden src="assets/earth.jpg" alt="">
+  <audio id="level-music" src="assets/afterburn-guitar.wav" preload="none" loop></audio>
+  <audio id="solar-music" src="assets/solar-run.wav" preload="none" loop></audio>
+  <dialog class="level-board" id="level-board" aria-labelledby="level-board-title">
+    <header class="level-board-header">
+      <h2 id="level-board-title">Choose a level</h2>
+      <button type="button" class="quiet-button dialog-close" autofocus>Close</button>
+    </header>
+    <ol class="level-grid" id="level-grid"></ol>
+  </dialog>
+  <template id="level-card">
+    <li>
+      <button class="level-card" type="button">
+        <span class="level-card-top">
+          <span class="level-card-number"></span>
+          <span class="level-card-state">Play <span aria-hidden="true">→</span></span>
+        </span>
+        <canvas class="level-preview" width="240" height="72" aria-hidden="true"></canvas>
+        <strong class="level-card-name"></strong>
+        <span class="level-card-details"><span class="level-card-distance"></span><span class="level-card-best"></span></span>
+      </button>
+    </li>
+  </template>
+  <dialog class="shop-dialog" id="shop-dialog" aria-labelledby="shop-title">
+    <div class="shop-heading">
+      <h2 id="shop-title">Paint Shop</h2>
+      <strong id="shop-balance">0 pts</strong>
+    </div>
+    <ul id="shop-items" class="shop-items"></ul>
+    <div class="shop-footer">
+      <p id="shop-status" role="status"></p>
+      <button type="button" class="quiet-button dialog-close" autofocus>Close</button>
+    </div>
+  </dialog>
+  <script src="game.js"></script>
+</body>
+</html>

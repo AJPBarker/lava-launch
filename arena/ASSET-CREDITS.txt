@@ -1,0 +1,4 @@
+Earth Day Map: Solar System Scope (INOVE), resized for Lava Launch.
+Source: https://www.solarsystemscope.com/textures/
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Three.js r160: Three.js Authors, MIT. See THREE-LICENSE.txt.
